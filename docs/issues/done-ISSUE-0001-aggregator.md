@@ -2,7 +2,7 @@
 id: ISSUE-0001
 title: Aggregator service
 spec: SPEC-0001
-status: open
+status: done
 ---
 
 # ISSUE-0001: Aggregator service

@@ -1,17 +1,29 @@
-# Add this service next to homeassistant + mosquitto in your docker-compose.yml.
-# In ./sensor-bridge/config.toml use  host = "mosquitto"  (compose service name).
+# Raspberry Pi next to Home Assistant (rpi-01): the aggregator + this Pi's own scanner.
+# Add these services next to homeassistant + mosquitto. Use  host = "mosquitto"  in both configs.
+x-sensor-bridge: &sb
+  build: https://github.com/grzegorz-grzeda/g2labs-sensor-bridge.git#main   # better: pin a tag/commit
+  image: g2labs-sensor-bridge:local
+  restart: unless-stopped
+  depends_on: [mosquitto]
+
 services:
-  sensor-bridge:
-    build: https://github.com/grzegorz-grzeda/g2labs-sensor-bridge.git#main
+  sensor-bridge-aggregator:
+    <<: *sb
+    container_name: sensor-bridge-aggregator
+    command: ["aggregator", "-c", "/config/aggregator.toml"]
+    volumes:
+      - ./sensor-bridge:/config:ro
+      - ./sensor-bridge/state:/var/lib/sensor-bridge   # rtl_433 learned bindings (same path as v0.x)
+
+  sensor-bridge:                        # scanner of this Pi
+    <<: *sb
     container_name: sensor-bridge
-    hostname: g2labs-rpi                # instance name; without it the container ID (changes on rebuild) is used
-    restart: unless-stopped
-    depends_on: [mosquitto]
+    hostname: g2labs-rpi                # scanner name g2labs_rpi; without it the container ID (changes on rebuild) is used
+    command: ["scanner", "-c", "/config/scanner.toml"]
     volumes:
       - ./sensor-bridge:/config:ro
       - /run/dbus:/run/dbus:ro          # host BlueZ (BLE)
-      - ./sensor-bridge/state:/var/lib/sensor-bridge   # persistent state (rtl_433 learned bindings)
-    # RTL-SDR dongle for the rtl433 source. On the host blacklist the DVB-T driver first:
+    # RTL-SDR dongle for [rtl433]. On the host blacklist the DVB-T driver first:
     #   echo 'blacklist dvb_usb_rtl28xxu' | sudo tee /etc/modprobe.d/blacklist-rtl-sdr.conf
     devices:
       - /dev/bus/usb:/dev/bus/usb

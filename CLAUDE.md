@@ -1,62 +1,64 @@
 # CLAUDE.md
 
-Daemon bridging home sensors (BLE, SDR, more later) to Home Assistant over MQTT discovery.
-Owner's HA runs in Docker on a Raspberry Pi 4 (`g2labs-rpi`) with Mosquitto alongside; this daemon
-typically runs on a different Linux machine that has the radios.
+Home sensors (BLE, SDR, host telemetry) → Home Assistant over MQTT discovery.
+Two roles in one package (SPEC-0001): thin **scanners** forward raw frames over MQTT; one central
+**aggregator** (Docker on rpi-01 next to HA + Mosquitto) decodes and publishes HA discovery + state.
+Wire contract: `docs/mqtt-contract.md` (ESP32 scanners implement it too).
 
 ## Architecture (`src/sensor_bridge/`)
 
 - `model.py` – `Reading` (one sample from one device) and the `METRICS` catalogue (key → HA device_class/unit/...).
-  Sources may only emit keys present in `METRICS`; `Reading` validates this.
-- `sources/` – producers. `Source.run(emit, stop)` is an asyncio coroutine that calls `emit(Reading)` and
-  returns when `stop` is set. Registered in `sources/__init__.py:SOURCES` (lazy import, so optional deps
-  like bleak are only needed when the source is enabled).
-  - `ble.py` – passive bleak scanner; dispatches each advertisement to decoders in `sources/decoders/`.
-  - `decoders/` – pure functions `decode(address, service_data, manufacturer_data) -> Reading | None`;
-    **no bleak import** so they are unit-testable. Registered in `decoders/__init__.py:BLE_DECODERS`.
-  - `rtl433.py` – runs `rtl_433 -F json` subprocess, maps JSON fields via `FIELD_MAP` (experimental, untested on HW).
-    `FrameMerger` keeps the last value of each metric per device (stations alternating frame types).
-  - `rtl433_learn.py` – learn mode for ids re-randomised on battery change: `"Model/*/ch"` names keys are
-    slots with stable device_id `rtl433_<model>_ch<ch>`; bound id persisted in `state_file`. Sources get
-    the raw `[devices.names]` dict as their second constructor argument.
-  - `system.py` – host metrics of the machine running the bridge via psutil (extra `[system]`),
-    device `host_<hostname>`; psutil injectable for tests.
-- `core.py` – `Router`: `only_named` filter per source type, de-dup by frame counter, `min_interval` throttle,
-  fan-out to sinks. `run(cfg)` wires everything and handles SIGINT/SIGTERM.
-- `sinks/` – consumers. `Sink.publish(Reading)` is called on the asyncio loop and must not block.
-  - `mqtt_ha.py` – paho-mqtt (own network thread), HA discovery per (device_id, metric) on first sight,
-    state as one JSON per device (+ `receiver`, `ts`), per-instance LWT + bridge connectivity entity,
-    re-announce on `homeassistant/status: online`.
-  - `arbitration.py` – multi-receiver logic (pure): each instance subscribes to `<base>/+/state`; the last
-    publisher is the device's owner; others take over on `rssi_hysteresis` dB better signal or after
-    `takeover_after` s of owner silence.
+  `Reading` rejects keys not in `METRICS`.
+- `contract.py` – topics (`Topics`) and payload codecs (`BleAdvert`, `encode/decode_advert`, `encode/decode_reading`,
+  `items` for object-or-array). Pure; shared by both roles. Raw kinds: `ble`, `rtl433`, `reading`.
+- `decoders/` – BLE decoders `decode(address, service_data, manufacturer_data) -> Reading | None`, pure,
+  registered in `decoders/__init__.py:BLE_DECODERS`. Run in the aggregator only.
+- `rtl433.py` (`FIELD_MAP`, `parse_event`, `FrameMerger`) + `rtl433_learn.py` (learn slots `"Model/*/ch"`,
+  bindings file) – aggregator side.
+- `aggregator/` – `pipeline.py` (`Pipeline.handle(topic, payload) -> [Msg]`, pure, single-threaded),
+  `arbiter.py` (receiver selection: EMA RSSI, `takeover_after`, `rssi_hysteresis`), `router.py`
+  (only_named, de-dup by frame counter, `min_interval`), `ha.py` (discovery payloads), `service.py` (paho).
+- `scanner/` – `base.py` (`Source.run(publish, stop)` + `supervise` = restart with backoff on exception),
+  `ble.py` (bleak + `AdvertFilter`: wanted UUIDs/company ids, repeat suppression), `rtl433.py` (subprocess,
+  forwards JSON events), `system.py` (psutil → `reading`), `service.py` (paho uplink, LWT, info).
+- `__main__.py` – `sensor-bridge {aggregator,scanner} -c <toml>`.
 
-## Multi-instance invariants
+## HA compatibility invariants (live deployment depends on them)
 
-- Sensor discovery payloads must be **identical on every instance** (no instance name, version or
-  per-bridge availability in them) – otherwise HA flips config between bridges. Tested in `test_mqtt_sink.py`.
-- `instance` (default hostname) and `client_id` (default `sensor-bridge-<instance>`) must be unique per machine.
-- Deploy targets: systemd on a PC, Docker container on the Raspberry Pi next to HA (`Dockerfile`,
-  `docker-compose.example.yml`, BLE via mounted `/run/dbus`).
+- State topic `<base>/<device_id>/state`, discovery `homeassistant/sensor/<device_id>/<metric>/config`, unique_ids
+  `<device_id>_<metric>`, device identifiers, `receiver` entity and field, receiver connectivity entity
+  `sensor_bridge_<scanner>` – all identical to v0.5.0. Guarded by `tests/golden/discovery_v0.5.0.json`
+  (`test_pipeline.py`). **Never change these** or HA creates duplicate devices.
+- `device_id`: stable, `[a-z0-9_]`, family prefix (`atc_<mac>`, `rtl433_<model>_<id>[_ch<ch>]`, learn slots
+  `rtl433_<model>_ch<ch>`, `host_<hostname>`).
+- Scanner name = old instance name (hostname slug); unique and stable; `aggregator` is reserved.
+- Contract changes must be additive; breaking → new raw kind name. Update `docs/mqtt-contract.md`.
 
 ## Conventions
 
-- `device_id`: stable, `[a-z0-9_]`, prefixed by device family (`atc_<mac>`, `rtl433_<model>_<id>[_ch<ch>]`,
-  learn slots `rtl433_<model>_ch<ch>`). It is the
-  HA `unique_id` base – **never change the scheme for existing devices** or HA will create duplicates.
-- `aliases`: user-facing ids accepted as keys in `[devices.names]` (MAC for BLE, `model/id[/channel]` for rtl_433).
-- New metric → add to `METRICS`. New BLE device → new module in `decoders/` + register + tests with real
-  captured payloads. New radio → new `Source` subclass + register in `SOURCES`.
-- Config is TOML (`config.example.toml`); keep it in sync with code changes.
+- New metric → `METRICS`. New BLE device → module in `decoders/` + register + tests with real captured payloads;
+  scanners must forward its UUID/company id (`[ble] service_uuids` / `company_ids`). New radio → scanner
+  `Source` + new raw kind in `contract.KINDS` + aggregator `_decode` branch.
+- Configs: `aggregator.example.toml`, `scanner.example.toml`; keep in sync with code. Real configs hold the
+  MQTT password – never commit or print them.
+- Docs: specs `docs/specs/SPEC-NNNN-*.md`, issues `docs/issues/ISSUE-NNNN-*.md` (`done-` prefix when finished),
+  `CHANGELOG.md`, `GLOSSARY.md`. Version lives only in `src/sensor_bridge/__init__.py` (SemVer, tag `vX.Y.Z`).
 
 ## Testing
 
 `pip install -e ".[ble,system,dev]" && pytest`. Tests must not need a radio or a broker.
-Hardware verification is manual: run `sensor-bridge -c config.toml -v` and watch the logs.
+Manual end-to-end: `mosquitto -p 18830`, then `sensor-bridge aggregator -c agg.toml -v` and
+`sensor-bridge scanner -c scan.toml -v` pointing at it, and `mosquitto_sub -p 18830 -v -t '#'`.
+
+## Deployments (see home-network repo `docs/services/sensor-bridge.md`)
+
+rpi-01: Docker, aggregator + scanner `g2labs_rpi`, builds from git. pc-01: systemd scanner
+`g2labs_dell_precision_3650`. rpi-04: Docker scanner `rpi_04`, pinned. Don't redeploy without the owner's OK.
 
 ## Ideas / roadmap
 
-- BTHome v2 decoder (pvvx firmware can advertise BTHome; also many other DIY sensors).
-- `binary_sensor` support (e.g. rtl_433 `battery_ok`, door/window contacts) – needs a component field in `Metric`.
-- Other sinks (InfluxDB, HTTP to own API on VPS).
-- Multi-arch image published to GHCR (now built locally from the git URL).
+- ESP32 scanner firmware (contract v1).
+- BTHome v2 decoder (scanners already forward `fcd2`).
+- `binary_sensor` support (rtl_433 `battery_ok`, contacts) – needs a component field in `Metric`.
+- Scan filter distributed by the aggregator (retained topic), per-scanner Mosquitto ACLs.
+- CI, multi-arch image on GHCR.

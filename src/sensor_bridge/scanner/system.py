@@ -1,6 +1,6 @@
 """Metrics of the machine the bridge runs on (CPU temperature/usage, memory, disk) via psutil.
 
-Each instance publishes its own host as a separate HA device `host_<hostname>`.
+Each scanner sends its own host as a pre-decoded `reading`; the aggregator creates HA device `host_<hostname>`.
 In Docker, CPU and memory figures are the host's (psutil reads /proc), disk usage is for the path given.
 """
 from __future__ import annotations
@@ -10,8 +10,9 @@ import logging
 import re
 import socket
 
+from ..contract import encode_reading
 from ..model import Reading
-from .base import Emit, Source
+from .base import Publish, Source, wait_or_stop
 
 log = logging.getLogger(__name__)
 
@@ -63,8 +64,8 @@ def collect(psutil, disk_path: str, temp_sensor: str | None) -> dict[str, float]
 class SystemSource(Source):
     type = "system"
 
-    def __init__(self, cfg: dict, names: dict[str, str] | None = None, psutil_module=None):
-        super().__init__(cfg, names)
+    def __init__(self, cfg: dict, psutil_module=None):
+        super().__init__(cfg)
         if psutil_module is None:
             import psutil as psutil_module  # optional dependency, extra [system]
         self.psutil = psutil_module
@@ -84,16 +85,14 @@ class SystemSource(Source):
             aliases=(self.hostname,),
         )
 
-    async def run(self, emit: Emit, stop: asyncio.Event) -> None:
+    async def run(self, publish: Publish, stop: asyncio.Event) -> None:
         self.psutil.cpu_percent(interval=None)  # prime: first call always returns 0.0
         log.info("[%s] reporting host '%s' every %.0f s", self.name, self.hostname, self.interval)
         while not stop.is_set():
-            try:
-                await asyncio.wait_for(stop.wait(), timeout=self.interval)
+            await wait_or_stop(stop, self.interval)
+            if stop.is_set():
                 break
-            except asyncio.TimeoutError:
-                pass
             try:
-                emit(await asyncio.to_thread(self.reading))
+                publish("reading", encode_reading(await asyncio.to_thread(self.reading)))
             except Exception:
                 log.exception("[%s] collecting host metrics failed", self.name)

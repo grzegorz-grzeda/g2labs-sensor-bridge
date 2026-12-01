@@ -2,10 +2,12 @@ import struct
 
 import pytest
 
-from sensor_bridge.core import Router
+from sensor_bridge.aggregator.ha import Discovery
+from sensor_bridge.aggregator.router import Router
+from sensor_bridge.contract import Topics
 from sensor_bridge.model import Reading
-from sensor_bridge.sources.decoders.atc import UUID_181A, decode, decode_181a
-from sensor_bridge.sources.rtl433 import parse_event
+from sensor_bridge.decoders.atc import UUID_181A, decode, decode_181a
+from sensor_bridge.rtl433 import parse_event
 
 MAC = bytes.fromhex("A4C138123456")
 
@@ -50,7 +52,7 @@ def test_rtl433_mapping():
 
 
 def test_router_dedup_and_throttle():
-    rt = Router({"devices": {"min_interval": 30}})
+    rt = Router(min_interval=30)
     mk = lambda cnt: Reading(source="ble", device_id="d", values={"temperature": 1.0}, counter=cnt)
     assert rt.accept(mk(1), now=0)
     assert not rt.accept(mk(1), now=100)  # same counter
@@ -59,8 +61,8 @@ def test_router_dedup_and_throttle():
 
 
 def test_router_only_named_matches_mac_case_insensitive():
-    rt = Router({"devices": {"names": {"a4:c1:38:12:34:56": "Salon"}}})
-    rt.only_named["ble"] = True
+    d = Discovery(Topics(), names={"a4:c1:38:12:34:56": "Salon"})
+    rt = Router(only_named={"ble"}, is_named=d.is_named)
     r = decode_181a(MAC + struct.pack(">hBBHB", 1, 1, 1, 1, 1))
     assert rt.accept(r, now=0)
     other = decode_181a(bytes(6) + struct.pack(">hBBHB", 1, 1, 1, 1, 1))
@@ -73,7 +75,7 @@ def test_rtl433_wind_m_s_converted():
 
 
 def test_bresser_6in1_alternating_frames_are_merged():
-    from sensor_bridge.sources.rtl433 import FrameMerger
+    from sensor_bridge.rtl433 import FrameMerger
     t = [0.0]
     m = FrameMerger(max_age=900, clock=lambda: t[0])
     a = parse_event({"model": "Bresser-6in1", "id": 0x1234ABCD, "channel": 0, "temperature_C": 7.1,

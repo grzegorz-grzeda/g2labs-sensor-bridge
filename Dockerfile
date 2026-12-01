@@ -12,7 +12,10 @@ COPY src ./src
 RUN pip install --no-cache-dir ".[ble,system]" \
  && apt-get purge -y gcc libc6-dev && apt-get autoremove -y
 
-# BLE needs the host's BlueZ over D-Bus: mount /run/dbus (see docker-compose.example.yml).
-# Runs as root inside the container because the host D-Bus policy for BlueZ allows root.
+# One image, two roles (see docker-compose.example.yml):
+#   sensor-bridge aggregator -c /config/aggregator.toml   (one, next to HA)
+#   sensor-bridge scanner    -c /config/scanner.toml      (every machine with radios)
+# Scanner BLE needs the host's BlueZ over D-Bus: mount /run/dbus. Runs as root inside the container
+# because the host D-Bus policy for BlueZ allows root.
 ENTRYPOINT ["sensor-bridge"]
-CMD ["-c", "/config/config.toml"]
+CMD ["scanner", "-c", "/config/scanner.toml"]

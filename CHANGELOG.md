@@ -20,6 +20,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 - Source supervisor in the scanner: crashed sources restart with backoff.
 - MQTT password from `password_file` or `SENSOR_BRIDGE_MQTT_PASSWORD`.
 - Aggregator connectivity entity in HA.
+- `sensor-bridge migrate-config`: splits a v0.x `config.toml` into the two new files (docs/migration-1.0.md).
 
 ### Removed
 - All-in-one daemon mode and peer-to-peer arbitration over the state topic.

@@ -1,8 +1,10 @@
 import json
 
-from sensor_bridge.core import Router
-from sensor_bridge.sources.rtl433 import parse_event
-from sensor_bridge.sources.rtl433_learn import Learner, parse_slots
+from sensor_bridge.aggregator.ha import Discovery
+from sensor_bridge.aggregator.router import Router
+from sensor_bridge.contract import Topics
+from sensor_bridge.rtl433 import parse_event
+from sensor_bridge.rtl433_learn import Learner, parse_slots
 
 NAMES = {"Nexus-TH/*/1": "Na zewnątrz", "Nexus-TH/99/2": "Piwnica", "A4:C1:38:00:00:01": "Salon"}
 
@@ -69,8 +71,7 @@ def test_unwritable_state_file_does_not_crash(tmp_path):
 
 
 def test_learned_slot_counts_as_named_for_only_named_filter():
-    rt = Router({"devices": {"names": NAMES}})
-    rt.only_named["rtl433"] = True
+    rt = Router(only_named={"rtl433"}, is_named=Discovery(Topics(), names=NAMES).is_named)
     L = Learner(NAMES, clock=Clock())
     assert rt.accept(parse_event(ev(143), L), now=0)
     assert not rt.accept(parse_event(ev(200), L), now=0)   # neighbour, not named

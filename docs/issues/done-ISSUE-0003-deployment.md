@@ -2,7 +2,7 @@
 id: ISSUE-0003
 title: Deployment artefacts and migration guide
 spec: SPEC-0001
-status: open
+status: done
 ---
 
 # ISSUE-0003: Deployment artefacts and migration guide

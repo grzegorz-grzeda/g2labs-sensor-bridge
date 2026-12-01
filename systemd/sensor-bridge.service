@@ -1,5 +1,5 @@
 [Unit]
-Description=g2labs-sensor-bridge (home sensors -> Home Assistant via MQTT)
+Description=g2labs-sensor-bridge scanner (BLE/rtl_433/host telemetry -> MQTT aggregator)
 After=bluetooth.target network-online.target
 Wants=bluetooth.target network-online.target
 
@@ -8,7 +8,7 @@ Type=simple
 User=sensor-bridge
 # bluetooth: BlueZ over D-Bus; plugdev: RTL-SDR USB access (rtl-sdr udev rules)
 SupplementaryGroups=bluetooth plugdev
-ExecStart=/opt/sensor-bridge/venv/bin/sensor-bridge -c /etc/sensor-bridge/config.toml
+ExecStart=/opt/sensor-bridge/venv/bin/sensor-bridge scanner -c /etc/sensor-bridge/scanner.toml
 Restart=always
 RestartSec=10
 
@@ -17,8 +17,6 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 ReadOnlyPaths=/etc/sensor-bridge
-# /var/lib/sensor-bridge, writable (rtl_433 learn-mode bindings)
-StateDirectory=sensor-bridge
 
 [Install]
 WantedBy=multi-user.target

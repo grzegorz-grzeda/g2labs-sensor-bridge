@@ -49,8 +49,9 @@ Hex strings: even length, no separators, any case. At least one of `service_data
 
 - Forward only adverts that carry a wanted service-data UUID or company ID (Python scanner defaults:
   service data `181a` (ATC1441/pvvx) and `fcd2` (BTHome)).
-- Suppress repeats: do not forward an advert whose payload (per MAC + UUID/company ID) is byte-identical to
-  the last one forwarded within `repeat_suppress` s (default 10). Thermometers repeat each measurement many
+- Suppress repeats: do not forward an advert from a MAC whose kept payloads (all wanted service data +
+  manufacturer data) are byte-identical to the last ones forwarded for that MAC within `repeat_suppress` s
+  (default 10). Thermometers repeat each measurement many
   times; the aggregator needs it once per scanner.
 - No decoding, no time stamps needed (the aggregator uses its own receive time).
 

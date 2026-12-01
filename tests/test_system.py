@@ -1,6 +1,6 @@
 from types import SimpleNamespace as NS
 
-from sensor_bridge.sources.system import SystemSource, pick_cpu_temp
+from sensor_bridge.scanner.system import SystemSource, pick_cpu_temp
 
 
 def T(label, current):
@@ -34,7 +34,7 @@ class FakePsutil:
 
 
 def test_reading_from_host():
-    src = SystemSource({"type": "system", "hostname": "g2labs-rpi"}, {}, psutil_module=FakePsutil())
+    src = SystemSource({"type": "system", "hostname": "g2labs-rpi"}, psutil_module=FakePsutil())
     r = src.reading()
     assert r.device_id == "host_g2labs_rpi"
     assert r.aliases == ("g2labs-rpi",)
@@ -45,5 +45,14 @@ def test_reading_from_host():
 def test_no_temperature_support():
     ps = FakePsutil()
     ps.sensors_temperatures = lambda: {}
-    r = SystemSource({"hostname": "pc"}, {}, psutil_module=ps).reading()
+    r = SystemSource({"hostname": "pc"}, psutil_module=ps).reading()
     assert "cpu_temperature" not in r.values
+
+
+def test_reading_message_matches_v0_5_0_device():
+    from sensor_bridge.contract import encode_reading
+    r = SystemSource({"hostname": "g2labs-rpi"}, psutil_module=FakePsutil()).reading()
+    obj = encode_reading(r)
+    assert {k: obj[k] for k in ("device_id", "model", "manufacturer", "name", "aliases")} == {
+        "device_id": "host_g2labs_rpi", "model": "Host", "manufacturer": "g2labs-sensor-bridge",
+        "name": "g2labs-rpi", "aliases": ["g2labs-rpi"]}

@@ -2,7 +2,7 @@
 id: ISSUE-0002
 title: Python scanner app
 spec: SPEC-0001
-status: open
+status: done
 ---
 
 # ISSUE-0002: Python scanner app

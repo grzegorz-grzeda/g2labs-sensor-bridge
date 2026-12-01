@@ -1,0 +1,41 @@
+# g2labs-sensor-bridge aggregator  ->  /etc/sensor-bridge/aggregator.toml (Docker: ./sensor-bridge/aggregator.toml)
+# The only component that talks to Home Assistant. Run exactly one.
+log_level = "INFO"
+
+[mqtt]
+host = "mosquitto"            # compose service name next to HA, or mqtt.home.arpa
+port = 1883
+username = "sensor-bridge"
+password = "change-me"        # or password_file = "/run/secrets/mqtt", or env SENSOR_BRIDGE_MQTT_PASSWORD
+# tls = true
+# client_id = "sensor-bridge-aggregator"
+base_topic = "sensor-bridge"  # same on all scanners
+
+[ha]
+discovery_prefix = "homeassistant"
+expire_after = 900            # [s] entity becomes "unavailable" after this much silence
+
+[receivers]                   # which scanner represents a device heard by several of them
+takeover_after = 300          # [s] switch when the current receiver has not heard the device this long
+rssi_hysteresis = 6           # [dB] or when another scanner hears it this much stronger (smoothed)
+rssi_smoothing = 0.3          # EMA weight of the newest RSSI sample, (0, 1]; 1 = no smoothing
+
+[ble]
+decoders = ["atc"]            # see src/sensor_bridge/decoders
+
+[rtl433]
+merge_max_age = 900           # [s] stations alternating frame types: keep last value of each metric this long
+relearn_after = 300           # [s] learn mode: follow a new id after the bound one is silent this long
+state_file = "/var/lib/sensor-bridge/rtl433_bindings.json"   # learned id bindings
+
+[devices]
+min_interval = 30             # [s] max one publish per device per this period
+only_named = ["rtl433"]       # raw kinds ("ble", "rtl433", "reading") whose devices must be in [devices.names]
+
+[devices.names]
+# key: device_id or alias (BLE: MAC, rtl_433: "model/id[/channel]", host: hostname)
+# rtl_433 learn mode: "model/*/channel" pairs with the first id heard on that channel and follows
+# id changes after battery swaps (like the original weather station console does).
+"A4:C1:38:00:00:01" = "Salon"
+"A4:C1:38:00:00:02" = "Sypialnia"
+# "Bresser-6in1/*/0" = "Stacja pogodowa"

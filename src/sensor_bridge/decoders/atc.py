@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import struct
 
-from ...model import Reading
+from ..model import Reading
 
 UUID_181A = "0000181a-0000-1000-8000-00805f9b34fb"
 

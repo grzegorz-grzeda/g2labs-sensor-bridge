@@ -4,3 +4,6 @@
 .pytest_cache
 tests
 config.toml
+*.toml.local
+aggregator.toml
+scanner.toml

@@ -1,0 +1,11 @@
+# Any other Linux box with Bluetooth (e.g. rpi-04): scanner only, talks to the broker on rpi-01.
+services:
+  sensor-bridge:
+    build: https://github.com/grzegorz-grzeda/g2labs-sensor-bridge.git#v1.0.0
+    container_name: sensor-bridge
+    hostname: rpi-04                    # scanner name rpi_04 (or set name = "..." in scanner.toml)
+    restart: unless-stopped
+    command: ["scanner", "-c", "/config/scanner.toml"]
+    volumes:
+      - ./config:/config:ro
+      - /run/dbus:/run/dbus:ro          # host BlueZ (BLE)
