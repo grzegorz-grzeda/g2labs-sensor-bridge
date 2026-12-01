@@ -1,0 +1,320 @@
+{
+ "homeassistant/binary_sensor/sensor_bridge_g2labs_rpi/connectivity/config": {
+  "device": {
+   "identifiers": [
+    "sensor_bridge_g2labs_rpi"
+   ],
+   "manufacturer": "g2labs",
+   "model": "g2labs-sensor-bridge",
+   "name": "Sensor bridge g2labs_rpi",
+   "sw_version": "0.5.0"
+  },
+  "device_class": "connectivity",
+  "entity_category": "diagnostic",
+  "name": "Connectivity",
+  "origin": {
+   "name": "g2labs-sensor-bridge",
+   "sw": "0.5.0"
+  },
+  "payload_off": "offline",
+  "payload_on": "online",
+  "state_topic": "sensor-bridge/bridge/g2labs_rpi/status",
+  "unique_id": "sensor_bridge_g2labs_rpi_connectivity"
+ },
+ "homeassistant/sensor/atc_a4c138123456/battery/config": {
+  "device": {
+   "connections": [
+    [
+     "bluetooth",
+     "A4:C1:38:12:34:56"
+    ]
+   ],
+   "identifiers": [
+    "atc_a4c138123456"
+   ],
+   "manufacturer": "Xiaomi",
+   "model": "LYWSD03MMC (ATC1441)",
+   "name": "Salon"
+  },
+  "device_class": "battery",
+  "entity_category": "diagnostic",
+  "expire_after": 900,
+  "name": "Battery",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_class": "measurement",
+  "state_topic": "sensor-bridge/atc_a4c138123456/state",
+  "suggested_display_precision": 0,
+  "unique_id": "atc_a4c138123456_battery",
+  "unit_of_measurement": "%",
+  "value_template": "{{ value_json.battery }}"
+ },
+ "homeassistant/sensor/atc_a4c138123456/humidity/config": {
+  "device": {
+   "connections": [
+    [
+     "bluetooth",
+     "A4:C1:38:12:34:56"
+    ]
+   ],
+   "identifiers": [
+    "atc_a4c138123456"
+   ],
+   "manufacturer": "Xiaomi",
+   "model": "LYWSD03MMC (ATC1441)",
+   "name": "Salon"
+  },
+  "device_class": "humidity",
+  "expire_after": 900,
+  "name": "Humidity",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_class": "measurement",
+  "state_topic": "sensor-bridge/atc_a4c138123456/state",
+  "suggested_display_precision": 0,
+  "unique_id": "atc_a4c138123456_humidity",
+  "unit_of_measurement": "%",
+  "value_template": "{{ value_json.humidity }}"
+ },
+ "homeassistant/sensor/atc_a4c138123456/receiver/config": {
+  "device": {
+   "connections": [
+    [
+     "bluetooth",
+     "A4:C1:38:12:34:56"
+    ]
+   ],
+   "identifiers": [
+    "atc_a4c138123456"
+   ],
+   "manufacturer": "Xiaomi",
+   "model": "LYWSD03MMC (ATC1441)",
+   "name": "Salon"
+  },
+  "entity_category": "diagnostic",
+  "expire_after": 900,
+  "icon": "mdi:access-point",
+  "name": "Receiver",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_topic": "sensor-bridge/atc_a4c138123456/state",
+  "unique_id": "atc_a4c138123456_receiver",
+  "value_template": "{{ value_json.receiver }}"
+ },
+ "homeassistant/sensor/atc_a4c138123456/rssi/config": {
+  "device": {
+   "connections": [
+    [
+     "bluetooth",
+     "A4:C1:38:12:34:56"
+    ]
+   ],
+   "identifiers": [
+    "atc_a4c138123456"
+   ],
+   "manufacturer": "Xiaomi",
+   "model": "LYWSD03MMC (ATC1441)",
+   "name": "Salon"
+  },
+  "device_class": "signal_strength",
+  "entity_category": "diagnostic",
+  "expire_after": 900,
+  "name": "Signal strength",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_class": "measurement",
+  "state_topic": "sensor-bridge/atc_a4c138123456/state",
+  "suggested_display_precision": 0,
+  "unique_id": "atc_a4c138123456_rssi",
+  "unit_of_measurement": "dBm",
+  "value_template": "{{ value_json.rssi }}"
+ },
+ "homeassistant/sensor/atc_a4c138123456/temperature/config": {
+  "device": {
+   "connections": [
+    [
+     "bluetooth",
+     "A4:C1:38:12:34:56"
+    ]
+   ],
+   "identifiers": [
+    "atc_a4c138123456"
+   ],
+   "manufacturer": "Xiaomi",
+   "model": "LYWSD03MMC (ATC1441)",
+   "name": "Salon"
+  },
+  "device_class": "temperature",
+  "expire_after": 900,
+  "name": "Temperature",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_class": "measurement",
+  "state_topic": "sensor-bridge/atc_a4c138123456/state",
+  "suggested_display_precision": 1,
+  "unique_id": "atc_a4c138123456_temperature",
+  "unit_of_measurement": "°C",
+  "value_template": "{{ value_json.temperature }}"
+ },
+ "homeassistant/sensor/atc_a4c138123456/voltage/config": {
+  "device": {
+   "connections": [
+    [
+     "bluetooth",
+     "A4:C1:38:12:34:56"
+    ]
+   ],
+   "identifiers": [
+    "atc_a4c138123456"
+   ],
+   "manufacturer": "Xiaomi",
+   "model": "LYWSD03MMC (ATC1441)",
+   "name": "Salon"
+  },
+  "device_class": "voltage",
+  "entity_category": "diagnostic",
+  "expire_after": 900,
+  "name": "Battery voltage",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_class": "measurement",
+  "state_topic": "sensor-bridge/atc_a4c138123456/state",
+  "suggested_display_precision": 3,
+  "unique_id": "atc_a4c138123456_voltage",
+  "unit_of_measurement": "V",
+  "value_template": "{{ value_json.voltage }}"
+ },
+ "homeassistant/sensor/host_g2labs_rpi/cpu_usage/config": {
+  "device": {
+   "identifiers": [
+    "host_g2labs_rpi"
+   ],
+   "manufacturer": "g2labs-sensor-bridge",
+   "model": "Host",
+   "name": "g2labs-rpi"
+  },
+  "expire_after": 900,
+  "icon": "mdi:cpu-64-bit",
+  "name": "CPU usage",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_class": "measurement",
+  "state_topic": "sensor-bridge/host_g2labs_rpi/state",
+  "suggested_display_precision": 0,
+  "unique_id": "host_g2labs_rpi_cpu_usage",
+  "unit_of_measurement": "%",
+  "value_template": "{{ value_json.cpu_usage }}"
+ },
+ "homeassistant/sensor/host_g2labs_rpi/memory_used/config": {
+  "device": {
+   "identifiers": [
+    "host_g2labs_rpi"
+   ],
+   "manufacturer": "g2labs-sensor-bridge",
+   "model": "Host",
+   "name": "g2labs-rpi"
+  },
+  "device_class": "data_size",
+  "expire_after": 900,
+  "name": "Memory used",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_class": "measurement",
+  "state_topic": "sensor-bridge/host_g2labs_rpi/state",
+  "suggested_display_precision": 0,
+  "unique_id": "host_g2labs_rpi_memory_used",
+  "unit_of_measurement": "MiB",
+  "value_template": "{{ value_json.memory_used }}"
+ },
+ "homeassistant/sensor/host_g2labs_rpi/receiver/config": {
+  "device": {
+   "identifiers": [
+    "host_g2labs_rpi"
+   ],
+   "manufacturer": "g2labs-sensor-bridge",
+   "model": "Host",
+   "name": "g2labs-rpi"
+  },
+  "entity_category": "diagnostic",
+  "expire_after": 900,
+  "icon": "mdi:access-point",
+  "name": "Receiver",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_topic": "sensor-bridge/host_g2labs_rpi/state",
+  "unique_id": "host_g2labs_rpi_receiver",
+  "value_template": "{{ value_json.receiver }}"
+ },
+ "homeassistant/sensor/rtl433_bresser_6in1_ch0/receiver/config": {
+  "device": {
+   "identifiers": [
+    "rtl433_bresser_6in1_ch0"
+   ],
+   "manufacturer": "Bresser",
+   "model": "Bresser-6in1",
+   "name": "Stacja"
+  },
+  "entity_category": "diagnostic",
+  "expire_after": 900,
+  "icon": "mdi:access-point",
+  "name": "Receiver",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_topic": "sensor-bridge/rtl433_bresser_6in1_ch0/state",
+  "unique_id": "rtl433_bresser_6in1_ch0_receiver",
+  "value_template": "{{ value_json.receiver }}"
+ },
+ "homeassistant/sensor/rtl433_bresser_6in1_ch0/temperature/config": {
+  "device": {
+   "identifiers": [
+    "rtl433_bresser_6in1_ch0"
+   ],
+   "manufacturer": "Bresser",
+   "model": "Bresser-6in1",
+   "name": "Stacja"
+  },
+  "device_class": "temperature",
+  "expire_after": 900,
+  "name": "Temperature",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_class": "measurement",
+  "state_topic": "sensor-bridge/rtl433_bresser_6in1_ch0/state",
+  "suggested_display_precision": 1,
+  "unique_id": "rtl433_bresser_6in1_ch0_temperature",
+  "unit_of_measurement": "°C",
+  "value_template": "{{ value_json.temperature }}"
+ },
+ "homeassistant/sensor/rtl433_bresser_6in1_ch0/wind_direction/config": {
+  "device": {
+   "identifiers": [
+    "rtl433_bresser_6in1_ch0"
+   ],
+   "manufacturer": "Bresser",
+   "model": "Bresser-6in1",
+   "name": "Stacja"
+  },
+  "expire_after": 900,
+  "icon": "mdi:compass-outline",
+  "name": "Wind direction",
+  "origin": {
+   "name": "g2labs-sensor-bridge"
+  },
+  "state_topic": "sensor-bridge/rtl433_bresser_6in1_ch0/state",
+  "suggested_display_precision": 0,
+  "unique_id": "rtl433_bresser_6in1_ch0_wind_direction",
+  "unit_of_measurement": "°",
+  "value_template": "{{ value_json.wind_direction }}"
+ }
+}
